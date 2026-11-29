@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Urban Air Quality Assistant — PromptWars Challenge 06</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:20px;background:#0f172a;color:#f1f5f9}
+  h1{font-size:26px} .card{background:#1e293b;border-radius:14px;padding:18px;margin:14px 0}
+  .aqi{font-size:56px;font-weight:800} .band{font-size:18px;font-weight:700}
+  input,select,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid #475569}
+  input,select{background:#0f172a;color:#f1f5f9;width:100%;box-sizing:border-box}
+  button{background:#22c55e;color:#052e16;font-weight:700;border:none;cursor:pointer;width:100%;margin-top:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pill{background:#0f172a;border-radius:10px;padding:10px}
+  .pill b{font-size:20px} small{color:#94a3b8}
+  .bar{height:10px;background:#22c55e;border-radius:5px}
+  .tip li{margin:6px 0} footer{color:#94a3b8;font-size:13px;margin-top:20px}
+</style>
+</head>
+<body>
+<h1>🌬️ Urban Air Quality Assistant</h1>
+<p>Live AQI + simple, practical advice: low-emission routines &amp; indoor air hacks. Data: Open-Meteo / CAMS (free, no key).</p>
+
+<div class="card">
+  <label for="city">City</label>
+  <input id="city" value="Bhubaneswar" placeholder="Type a city, e.g. Kolkata">
+  <button onclick="loadCity()">Check air quality</button>
+  <div style="margin-top:10px">
+    <button style="background:#334155;color:#fff" onclick="quick(20.2961,85.8245,'Bhubaneswar')">Bhubaneswar</button>
+    <button style="background:#334155;color:#fff" onclick="quick(22.5726,88.3639,'Kolkata')">Kolkata</button>
+    <button style="background:#334155;color:#fff" onclick="quick(28.6139,77.2090,'Delhi')">Delhi</button>
+    <button style="background:#334155;color:#fff" onclick="quick(19.0760,72.8777,'Mumbai')">Mumbai</button>
+  </div>
+</div>
+
+<div class="card" id="result"><p>Loading Bhubaneswar…</p></div>
+
+<div class="card">
+  <h2>🏙️ City comparison — same hour, three cities</h2>
+  <p><small>Which city is breathing cleanest right now? Same Open-Meteo / CAMS data, fetched together.</small></p>
+  <div id="compare"><p>Loading comparison…</p></div>
+  <button style="background:#334155;color:#fff" onclick="compareCities()">Refresh comparison</button>
+</div>
+
+<div class="card">
+  <h2>💬 Ask the assistant</h2>
+  <label for="plan">What are you planning today?</label>
+  <select id="plan">
+    <option value="run">Morning run / outdoor exercise</option>
+    <option value="commute">Commute to college / office</option>
+    <option value="cook">Cooking at home</option>
+    <option value="kids">Kids playing outside</option>
+    <option value="sleep">Sleeping with windows open</option>
+  </select>
+  <label for="sensitive" style="display:block;margin-top:10px">Anyone sensitive in the group?</label>
+  <select id="sensitive">
+    <option value="none">No — healthy adults only</option>
+    <option value="asthma">Asthma / breathing problem</option>
+    <option value="kids">Young kids</option>
+    <option value="elderly">Elderly (65+)</option>
+    <option value="pregnant">Pregnant</option>
+  </select>
+  <button onclick="advise()">Get my plan</button>
+  <ul class="tip" id="advice"></ul>
+</div>
+
+<footer>Attempt 2 (v2) — PromptWars Challenge 06 · Deadline Sun 29 Nov 2026, 11:59 PM IST · Data: air-quality-api.open-meteo.com (CAMS) · v1 was built 26 Nov but not submitted; v2 adds city comparison, sensitive-group advice and AQI &gt; 300 edge cases.</footer>
+
+<script>
+let aq = null, cityName = 'Bhubaneswar';
+function band(a){ // US AQI bands
+  if(a<=50) return ['Good 🙂','#22c55e','Air is clean — enjoy outdoors.'];
+  if(a<=100) return ['Moderate 🙂','#eab308','Okay for most people; sensitive people, keep outdoor time shorter.'];
+  if(a<=150) return ['Unhealthy for sensitive groups 😷','#f97316','Sensitive groups (asthma, kids, elderly): limit long outdoor exertion.'];
+  if(a<=200) return ['Unhealthy 😷','#ef4444','Everyone: avoid long outdoor exertion; prefer indoors.'];
+  if(a<=300) return ['Very unhealthy 🤢','#a855f7','Avoid outdoors; keep windows shut at peak hours.'];
+  return ['Hazardous ☠️','#7f1d1d','Stay indoors; use a mask + purifier if you must go out.'];
+}
+async function fetchAQ(lat,lon){
+  const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone&hourly=pm2_5&forecast_days=1&timezone=auto`;
+  const r=await fetch(u); return r.json();
+}
+function render(d){
+  aq=d.current; const [label,color,msg]=band(aq.us_aqi);
+  const hrs=d.hourly.time.slice(0,24).map((t,i)=>({t:t.slice(11,16),v:d.hourly.pm2_5[i]}));
+  const max=Math.max(...hrs.map(h=>h.v),1);
+  document.getElementById('result').innerHTML=`
+    <h2>${cityName} — now (${aq.time.slice(11,16)})</h2>
+    <div class="aqi" style="color:${color}">${aq.us_aqi}</div>
+    <div class="band" style="color:${color}">US AQI — ${label}</div>
+    <p>${msg} European AQI: ${aq.european_aqi}.</p>
+    <div class="grid">
+      <div class="pill">PM2.5<br><b>${aq.pm2_5}</b> µg/m³</div>
+      <div class="pill">PM10<br><b>${aq.pm10}</b> µg/m³</div>
+      <div class="pill">NO₂<br><b>${aq.nitrogen_dioxide}</b> µg/m³</div>
+      <div class="pill">Ozone<br><b>${aq.ozone}</b> µg/m³</div>
+    </div>
+    <h3>PM2.5 — next 24 hours</h3>
+    ${hrs.map(h=>`<div style="display:flex;gap:8px;align-items:center"><small style="width:40px">${h.t}</small><div class="bar" style="width:${Math.round(h.v/max*100)}%"></div><small>${h.v}</small></div>`).join('')}`;
+  advise();
+}
+async function quick(lat,lon,name){ cityName=name; document.getElementById('city').value=name;
+  document.getElementById('result').innerHTML='<p>Loading…</p>';
+  try{ render(await fetchAQ(lat,lon)); }catch(e){ document.getElementById('result').innerHTML='<p>Could not load live data — check internet and retry.</p>'; } }
+async function loadCity(){
+  const q=document.getElementById('city').value.trim(); if(!q) return;
+  document.getElementById('result').innerHTML='<p>Finding '+q+'…</p>';
+  try{
+    const g=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`)).json();
+    if(!g.results) throw 0;
+    const p=g.results[0]; cityName=p.name+(p.country?', '+p.country:''); quick(p.latitude,p.longitude,cityName);
+  }catch(e){ document.getElementById('result').innerHTML='<p>City not found — try a preset city button below.</p>'; }
+}
+async function compareCities(){
+  const cities=[['Bhubaneswar',20.2961,85.8245],['Kolkata',22.5726,88.3639],['Delhi',28.6139,77.2090]];
+  const box=document.getElementById('compare');
+  try{
+    const rows=await Promise.all(cities.map(async ([name,lat,lon])=>{
+      const d=await fetchAQ(lat,lon); const [label,color]=band(d.current.us_aqi);
+      return {name,a:d.current.us_aqi,pm:d.current.pm2_5,label,color};
+    }));
+    rows.sort((x,y)=>x.a-y.a);
+    const best=rows[0], worst=rows[rows.length-1];
+    box.innerHTML=`<p>Cleanest right now: <b style="color:${best.color}">${best.name} (AQI ${best.a})</b> · Worst: <b style="color:${worst.color}">${worst.name} (AQI ${worst.a})</b></p>`+
+      rows.map(r=>`<div style="display:flex;gap:8px;align-items:center"><small style="width:110px">${r.name}</small><div class="bar" style="width:${Math.round(r.a/Math.max(worst.a,1)*100)}%;background:${r.color}"></div><small>AQI ${r.a} · PM2.5 ${r.pm} · ${r.label}</small></div>`).join('');
+  }catch(e){ box.innerHTML='<p>Comparison could not load — check internet and retry.</p>'; }
+}
+function advise(){
+  const plan=document.getElementById('plan').value; const a=aq?aq.us_aqi:100;
+  const sens=document.getElementById('sensitive').value; const sensitive=sens!=='none';
+  // Sensitive groups feel the same air sooner: their "bad" starts one band earlier.
+  const bad=sensitive?a>50:a>100, veryBad=sensitive?a>100:a>150, hazardous=a>300;
+  const tips={
+    run: bad?['Run early morning (5–7 AM) when PM2.5 is usually lowest — check the hourly bars above.','If AQI stays above 150, swap the run for indoor exercise today.','Wear a well-fitted mask if you run near traffic.']:['Great day for a run — AQI is in the safe range.','Still avoid main roads at rush hour; side streets have cleaner air.'],
+    commute: ['Prefer bus/metro over a bike in traffic — you breathe far less exhaust.','If you must use a two-wheeler, wear a mask and keep a little distance from buses/trucks.','Travel before 9 AM or after 7 PM when traffic pollution dips.'],
+    cook: ['Always switch on the kitchen exhaust fan while cooking — indoor PM2.5 spikes fast.','Open a window on the opposite side for cross-ventilation for 10–15 min after cooking.','Avoid incense/agarbatti indoors when outdoor AQI is already bad.'],
+    kids: veryBad?['Keep play indoors today — AQI is unhealthy for children.','If they go out, keep it short and away from traffic.']:['Outdoor play is fine, but pick a park away from main roads.','Avoid the 8–10 AM and 6–9 PM traffic peaks.'],
+    sleep: bad?['Keep windows shut tonight; ventilate for 15 min in the early morning instead.','A damp cloth wipe of the room + a fan helps settle dust.']:['Windows open is fine tonight — air is clean.']
+  };
+  const low=['Low-emission routine: walk or cycle for trips under 2 km instead of a bike/car.','Share rides / take the bus for the daily commute — one bus replaces ~30 cars.'];
+  const extra=[];
+  if(hazardous) extra.push('⚠️ AQI above 300 — hazardous: stay indoors, keep windows shut, run a purifier if you have one, and wear a well-fitted N95 mask if you must go out. Avoid cooking smoke / incense indoors today.');
+  else if(veryBad) extra.push('AQI is in the unhealthy range — keep any outdoor time short and avoid busy roads.');
+  if(sensitive) extra.push('Sensitive group ('+sens+'): keep inhaler/medicines handy, prefer indoor air, and check the hourly PM2.5 bars above for the cleanest hour before going out.');
+  document.getElementById('advice').innerHTML=[...tips[plan],...extra,...low].map(t=>`<li>${t}</li>`).join('');
+}
+quick(20.2961,85.8245,'Bhubaneswar');
+compareCities();
+document.getElementById('sensitive').addEventListener('change', advise);
+document.getElementById('plan').addEventListener('change', advise);
+</script>
+</body>
+</html>
