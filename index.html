@@ -5,32 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Urban Air Quality Assistant — PromptWars Challenge 06</title>
 <style>
-  body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:20px;background:#0f172a;color:#f1f5f9}
-  h1{font-size:26px} .card{background:#1e293b;border-radius:14px;padding:18px;margin:14px 0}
-  .aqi{font-size:56px;font-weight:800} .band{font-size:18px;font-weight:700}
-  input,select,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid #475569}
-  input,select{background:#0f172a;color:#f1f5f9;width:100%;box-sizing:border-box}
-  button{background:#22c55e;color:#052e16;font-weight:700;border:none;cursor:pointer;width:100%;margin-top:8px}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:0 auto;padding:20px;min-height:100vh;color:#f1f5f9;
+    background:linear-gradient(160deg,#0ea5e9,#22d3ee 30%,#34d399 65%,#a3e635);
+    background-size:200% 200%;animation:sky 18s ease-in-out infinite alternate}
+  @keyframes sky{from{background-position:0% 0%}to{background-position:100% 100%}}
+  .cloud{position:fixed;font-size:44px;opacity:.85;z-index:0;animation:drift linear infinite;pointer-events:none}
+  @keyframes drift{from{transform:translateX(-15vw)}to{transform:translateX(115vw)}}
+  .bubble{position:fixed;border-radius:50%;background:rgba(255,255,255,.25);z-index:0;animation:rise linear infinite;pointer-events:none}
+  @keyframes rise{from{transform:translateY(105vh)}to{transform:translateY(-10vh)}}
+  h1{font-size:30px;text-align:center;margin:6px 0 2px;
+    background:linear-gradient(90deg,#fff,#fde68a,#fff);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+  .subtitle{text-align:center;color:#e0f2fe;font-size:15px;margin:0 0 14px;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .mascot-hero{text-align:center;font-size:52px;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .card{position:relative;z-index:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);
+    border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 10px 32px rgba(2,32,71,.35),inset 0 1px 0 rgba(255,255,255,.45);
+    transform:perspective(900px) rotateX(2deg);transition:transform .3s ease,box-shadow .3s ease;animation:pop .6s ease both}
+  .card:hover{transform:perspective(900px) rotateX(0deg) translateY(-4px);box-shadow:0 16px 40px rgba(2,32,71,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+  @keyframes pop{from{opacity:0;transform:perspective(900px) rotateX(6deg) translateY(14px)}to{opacity:1;transform:perspective(900px) rotateX(2deg) translateY(0)}}
+  .aqi-wrap{display:flex;align-items:center;gap:16px}
+  .aqiring{width:132px;height:132px;min-width:132px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(15,23,42,.55);border:6px solid #22c55e;box-shadow:0 0 24px rgba(255,255,255,.35),inset 0 0 18px rgba(0,0,0,.35)}
+  .aqi{font-size:52px;font-weight:800;line-height:1}
+  .mascot{font-size:44px;animation:bob 2s ease-in-out infinite}
+  .band{font-size:18px;font-weight:700}
+  input,select,button{font-size:16px;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.5)}
+  input,select{background:rgba(15,23,42,.55);color:#f1f5f9;width:100%;box-sizing:border-box;backdrop-filter:blur(8px)}
+  button{background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;font-weight:800;border:none;cursor:pointer;width:100%;margin-top:8px;
+    box-shadow:0 6px 0 #14532d,0 10px 20px rgba(0,0,0,.3);transition:transform .12s ease,box-shadow .12s ease}
+  button:active{transform:translateY(4px);box-shadow:0 2px 0 #14532d,0 4px 10px rgba(0,0,0,.3)}
+  .citybtn{background:rgba(255,255,255,.2);color:#fff;box-shadow:0 4px 0 rgba(2,32,71,.4),0 8px 16px rgba(0,0,0,.25)}
+  .citybtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(2,32,71,.4)}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .pill{background:#0f172a;border-radius:10px;padding:10px}
-  .pill b{font-size:20px} small{color:#94a3b8}
-  .bar{height:10px;background:#22c55e;border-radius:5px}
-  .tip li{margin:6px 0} footer{color:#94a3b8;font-size:13px;margin-top:20px}
+  .pill{background:rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+  .pill b{font-size:22px} small{color:#cbd5e1}
+  .bar{height:12px;background:linear-gradient(90deg,#4ade80,#22c55e);border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.3);animation:grow 1s ease both}
+  @keyframes grow{from{width:0}}
+  .tip li{margin:8px 0;animation:slidein .5s ease both}
+  @keyframes slidein{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+  .tip li::marker{content:"💡 "}
+  footer{position:relative;z-index:1;color:#e0f2fe;font-size:13px;margin-top:20px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.3)}
+  h2{margin:4px 0 8px}
 </style>
 </head>
 <body>
-<h1>🌬️ Urban Air Quality Assistant</h1>
-<p>Live AQI + simple, practical advice: low-emission routines &amp; indoor air hacks. Data: Open-Meteo / CAMS (free, no key).</p>
+<div class="cloud" style="top:6%;animation-duration:55s">☁️</div>
+<div class="cloud" style="top:22%;animation-duration:75s;animation-delay:-30s;font-size:34px">☁️</div>
+<div class="cloud" style="top:48%;animation-duration:65s;animation-delay:-50s;font-size:56px">☁️</div>
+<div class="cloud" style="top:70%;animation-duration:85s;animation-delay:-15s;font-size:30px">☁️</div>
+<div class="bubble" style="left:8%;width:26px;height:26px;animation-duration:14s"></div>
+<div class="bubble" style="left:82%;width:18px;height:18px;animation-duration:18s;animation-delay:-6s"></div>
+<div class="bubble" style="left:55%;width:34px;height:34px;animation-duration:22s;animation-delay:-12s"></div>
+
+<div class="mascot-hero">🌬️😊</div>
+<h1>Urban Air Quality Assistant</h1>
+<p class="subtitle">Live AQI + simple, practical advice: low-emission routines &amp; indoor air hacks. Data: Open-Meteo / CAMS (free, no key).</p>
 
 <div class="card">
-  <label for="city">City</label>
+  <label for="city">📍 City</label>
   <input id="city" value="Bhubaneswar" placeholder="Type a city, e.g. Kolkata">
-  <button onclick="loadCity()">Check air quality</button>
+  <button onclick="loadCity()">🔍 Check air quality</button>
   <div style="margin-top:10px">
-    <button style="background:#334155;color:#fff" onclick="quick(20.2961,85.8245,'Bhubaneswar')">Bhubaneswar</button>
-    <button style="background:#334155;color:#fff" onclick="quick(22.5726,88.3639,'Kolkata')">Kolkata</button>
-    <button style="background:#334155;color:#fff" onclick="quick(28.6139,77.2090,'Delhi')">Delhi</button>
-    <button style="background:#334155;color:#fff" onclick="quick(19.0760,72.8777,'Mumbai')">Mumbai</button>
+    <button class="citybtn" onclick="quick(20.2961,85.8245,'Bhubaneswar')">Bhubaneswar</button>
+    <button class="citybtn" onclick="quick(22.5726,88.3639,'Kolkata')">Kolkata</button>
+    <button class="citybtn" onclick="quick(28.6139,77.2090,'Delhi')">Delhi</button>
+    <button class="citybtn" onclick="quick(19.0760,72.8777,'Mumbai')">Mumbai</button>
   </div>
 </div>
 
@@ -40,61 +82,68 @@
   <h2>🏙️ City comparison — same hour, three cities</h2>
   <p><small>Which city is breathing cleanest right now? Same Open-Meteo / CAMS data, fetched together.</small></p>
   <div id="compare"><p>Loading comparison…</p></div>
-  <button style="background:#334155;color:#fff" onclick="compareCities()">Refresh comparison</button>
+  <button class="citybtn" onclick="compareCities()">🔄 Refresh comparison</button>
 </div>
 
 <div class="card">
   <h2>💬 Ask the assistant</h2>
   <label for="plan">What are you planning today?</label>
   <select id="plan">
-    <option value="run">Morning run / outdoor exercise</option>
-    <option value="commute">Commute to college / office</option>
-    <option value="cook">Cooking at home</option>
-    <option value="kids">Kids playing outside</option>
-    <option value="sleep">Sleeping with windows open</option>
+    <option value="run">🏃 Morning run / outdoor exercise</option>
+    <option value="commute">🚌 Commute to college / office</option>
+    <option value="cook">🍳 Cooking at home</option>
+    <option value="kids">🧒 Kids playing outside</option>
+    <option value="sleep">😴 Sleeping with windows open</option>
   </select>
   <label for="sensitive" style="display:block;margin-top:10px">Anyone sensitive in the group?</label>
   <select id="sensitive">
     <option value="none">No — healthy adults only</option>
-    <option value="asthma">Asthma / breathing problem</option>
-    <option value="kids">Young kids</option>
-    <option value="elderly">Elderly (65+)</option>
-    <option value="pregnant">Pregnant</option>
+    <option value="asthma">🤧 Asthma / breathing problem</option>
+    <option value="kids">👶 Young kids</option>
+    <option value="elderly">👴 Elderly (65+)</option>
+    <option value="pregnant">🤰 Pregnant</option>
   </select>
-  <button onclick="advise()">Get my plan</button>
+  <button onclick="advise()">✨ Get my plan</button>
   <ul class="tip" id="advice"></ul>
 </div>
 
-<footer>Attempt 2 (v2) — PromptWars Challenge 06 · Deadline Sun 29 Nov 2026, 11:59 PM IST · Data: air-quality-api.open-meteo.com (CAMS) · v1 was built 26 Nov but not submitted; v2 adds city comparison, sensitive-group advice and AQI &gt; 300 edge cases.</footer>
+<footer>🌬️ PromptWars Challenge 06 · Data: air-quality-api.open-meteo.com (CAMS) · v2 adds city comparison, sensitive-group advice and AQI &gt; 300 edge cases.</footer>
 
 <script>
 let aq = null, cityName = 'Bhubaneswar';
-function band(a){ // US AQI bands
-  if(a<=50) return ['Good 🙂','#22c55e','Air is clean — enjoy outdoors.'];
-  if(a<=100) return ['Moderate 🙂','#eab308','Okay for most people; sensitive people, keep outdoor time shorter.'];
-  if(a<=150) return ['Unhealthy for sensitive groups 😷','#f97316','Sensitive groups (asthma, kids, elderly): limit long outdoor exertion.'];
-  if(a<=200) return ['Unhealthy 😷','#ef4444','Everyone: avoid long outdoor exertion; prefer indoors.'];
-  if(a<=300) return ['Very unhealthy 🤢','#a855f7','Avoid outdoors; keep windows shut at peak hours.'];
-  return ['Hazardous ☠️','#7f1d1d','Stay indoors; use a mask + purifier if you must go out.'];
+function band(a){ // US AQI bands — [label, color, message, mascot]
+  if(a<=50) return ['Good 🙂','#22c55e','Air is clean — enjoy outdoors.','😊'];
+  if(a<=100) return ['Moderate 🙂','#eab308','Okay for most people; sensitive people, keep outdoor time shorter.','🙂'];
+  if(a<=150) return ['Unhealthy for sensitive groups 😷','#f97316','Sensitive groups (asthma, kids, elderly): limit long outdoor exertion.','😷'];
+  if(a<=200) return ['Unhealthy 😷','#ef4444','Everyone: avoid long outdoor exertion; prefer indoors.','🤢'];
+  if(a<=300) return ['Very unhealthy 🤢','#a855f7','Avoid outdoors; keep windows shut at peak hours.','😵'];
+  return ['Hazardous ☠️','#7f1d1d','Stay indoors; use a mask + purifier if you must go out.','☠️'];
 }
 async function fetchAQ(lat,lon){
   const u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,us_aqi,pm2_5,pm10,nitrogen_dioxide,ozone&hourly=pm2_5&forecast_days=1&timezone=auto`;
   const r=await fetch(u); return r.json();
 }
 function render(d){
-  aq=d.current; const [label,color,msg]=band(aq.us_aqi);
+  aq=d.current; const [label,color,msg,mascot]=band(aq.us_aqi);
   const hrs=d.hourly.time.slice(0,24).map((t,i)=>({t:t.slice(11,16),v:d.hourly.pm2_5[i]}));
   const max=Math.max(...hrs.map(h=>h.v),1);
   document.getElementById('result').innerHTML=`
     <h2>${cityName} — now (${aq.time.slice(11,16)})</h2>
-    <div class="aqi" style="color:${color}">${aq.us_aqi}</div>
-    <div class="band" style="color:${color}">US AQI — ${label}</div>
-    <p>${msg} European AQI: ${aq.european_aqi}.</p>
-    <div class="grid">
-      <div class="pill">PM2.5<br><b>${aq.pm2_5}</b> µg/m³</div>
-      <div class="pill">PM10<br><b>${aq.pm10}</b> µg/m³</div>
-      <div class="pill">NO₂<br><b>${aq.nitrogen_dioxide}</b> µg/m³</div>
-      <div class="pill">Ozone<br><b>${aq.ozone}</b> µg/m³</div>
+    <div class="aqi-wrap">
+      <div class="aqiring" style="border-color:${color};box-shadow:0 0 28px ${color}66,inset 0 0 18px rgba(0,0,0,.35)">
+        <div class="mascot">${mascot}</div>
+        <div class="aqi" style="color:${color}">${aq.us_aqi}</div>
+      </div>
+      <div>
+        <div class="band" style="color:${color}">US AQI — ${label}</div>
+        <p>${msg} European AQI: ${aq.european_aqi}.</p>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="pill">💨 PM2.5<br><b>${aq.pm2_5}</b> µg/m³</div>
+      <div class="pill">🌫️ PM10<br><b>${aq.pm10}</b> µg/m³</div>
+      <div class="pill">🏭 NO₂<br><b>${aq.nitrogen_dioxide}</b> µg/m³</div>
+      <div class="pill">☀️ Ozone<br><b>${aq.ozone}</b> µg/m³</div>
     </div>
     <h3>PM2.5 — next 24 hours</h3>
     ${hrs.map(h=>`<div style="display:flex;gap:8px;align-items:center"><small style="width:40px">${h.t}</small><div class="bar" style="width:${Math.round(h.v/max*100)}%"></div><small>${h.v}</small></div>`).join('')}`;
