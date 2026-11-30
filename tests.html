@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌫️</text></svg>">
+<title>Tests — Urban Air Quality Assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Unit tests</h1>
+    <p>Same checks as <code>npm test</code>, running here in the browser against <code>aqi.js</code>.</p>
+    <button type="button" onclick="runTests()">Run tests</button>
+    <pre id="out" aria-live="polite" style="white-space:pre-wrap"></pre>
+    <p><a href="index.html">← Back to the app</a></p>
+  </div>
+</main>
+<script src="aqi.js"></script>
+<script>
+// Minimal browser test runner mirroring tests/test-aqi.js.
+function runTests() {
+  let passed = 0, failed = 0; const lines = [];
+  function check(name, actual, expected) {
+    if (JSON.stringify(actual) === JSON.stringify(expected)) passed++;
+    else { failed++; lines.push('FAIL: ' + name + ' (expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual) + ')'); }
+  }
+  function has(name, arr, text) {
+    if (arr.some(t => t.includes(text))) passed++;
+    else { failed++; lines.push('FAIL: ' + name + ' — missing "' + text + '"'); }
+  }
+  check('band 50 Good', band(50)[0], 'Good');
+  check('band 51 Moderate', band(51)[0], 'Moderate');
+  check('band 101 sensitive', band(101)[0], 'Unhealthy for sensitive groups');
+  check('band 301 Hazardous', band(301)[0], 'Hazardous');
+  check('sensitive AQI 60 bad', thresholds(60, true).bad, true);
+  check('not sensitive AQI 60 not bad', thresholds(60, false).bad, false);
+  check('sensitive AQI 120 veryBad', thresholds(120, true).veryBad, true);
+  has('run AQI 40 safe', planTips('run', 40, 'none'), 'Great day for a run');
+  has('kids AQI 160 indoors', planTips('kids', 160, 'none'), 'Keep play indoors');
+  has('AQI 350 hazardous', planTips('run', 350, 'none'), 'AQI above 300');
+  has('asthma tip', planTips('run', 80, 'asthma'), 'Sensitive group (asthma)');
+  check('sortCities', sortCities([{ name: 'D', a: 230 }, { name: 'B', a: 100 }]).map(r => r.name), ['B', 'D']);
+  check('bestWorstHour', bestWorstHour(['05:00', '09:00', '21:00'], [20, 55, 90]), { bestHour: '05:00', bestVal: 20, worstHour: '21:00', worstVal: 90 });
+  has('dayTip clean', [dayTip(20)], 'good time for a run');
+  lines.push(passed + ' passed, ' + failed + ' failed');
+  document.getElementById('out').textContent = lines.join('\n');
+}
+runTests();
+</script>
+</body>
+</html>
