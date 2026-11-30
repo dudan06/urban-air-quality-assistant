@@ -1,0 +1,1 @@
+{"description":"Urban Air Quality Assistant — live AQI for any city in the world, city comparison and advice for sensitive groups. PromptWars Challenge 06.","name":"urban-air-quality-assistant","scripts":{"test":"node tests/test-aqi.js"},"version":"6.0.0"}
