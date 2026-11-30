@@ -1,46 +1,47 @@
 # Urban Air Quality Assistant — PromptWars Challenge 06
 
-**Status Fri 27 Nov 2026: v2 ready — v1 was built on Thu 26 Nov but NOT submitted (awaiting the user's approval to deploy + submit).** Submit v2 TODAY (Fri 27 Nov) as the first attempt — that locks the baseline + automated code-quality rating. Then Sat 28 Nov: polish from the rating, Sun 29 Nov: buffer + final link check before the **Sun 29 Nov 2026, 11:59 PM IST** deadline. Hack2skill's email (26 Nov) says 3 attempts total, one per day.
+**Live:** https://urban-air-quality-assistant-wheat.vercel.app/
+**Repo:** https://github.com/dudan06/urban-air-quality-assistant
+**Attempt 1 (30 Nov 2026, 05:38 IST): AI score 70.97/100, rank #1523/58000** — Problem Alignment 98, Security 85, Code Quality 63, Efficiency 60, Accessibility 45, Testing 0.
+**Attempt 2 (30 Nov 2026, 06:03 IST): AI score 70.97/100, rank #1523/58001** — identical breakdown; the repo still had v4 code, so the fixes were not visible to the evaluator.
 
-## What v2 adds (27 Nov)
+## What it does
+- **Live AQI for any city in the world:** type any city name (London, Tokyo, New York, Sydney…) — worldwide geocoding finds the place and live Open-Meteo / CAMS data loads for it. Quick buttons for Bhubaneswar, Kolkata, Delhi, Mumbai, London, New York, Tokyo, Sydney.
 - **City comparison:** Bhubaneswar vs Kolkata vs Delhi, same hour, same data source — cleanest/worst highlighted, with a refresh button.
 - **Sensitive groups:** a picker (asthma / young kids / elderly 65+ / pregnant / none). A sensitive group hits the "bad" threshold one AQI band earlier (bad above 50 instead of 100, very bad above 100 instead of 150), and gets its own tip (medicines handy, pick the cleanest hour from the PM2.5 bars).
-- **Edge cases:** AQI > 300 (hazardous) now gives explicit advice — stay indoors, windows shut, purifier, N95 mask if you must go out, no cooking smoke/incense indoors. AQI 151–300 gives a short-outdoor-time warning.
+- **Edge cases:** AQI > 300 (hazardous) gives explicit advice — stay indoors, windows shut, purifier, N95 mask if you must go out, no cooking smoke/incense indoors. AQI 151–300 gives a short-outdoor-time warning.
 - Advice re-runs automatically when the plan or sensitive-group picker changes.
 
-## How the advice is chosen (prompt logic)
-1. Read live US AQI for the chosen city (Open-Meteo / CAMS, no key).
-2. Map AQI to a band: ≤50 Good, ≤100 Moderate, ≤150 Unhealthy for sensitive groups, ≤200 Unhealthy, ≤300 Very unhealthy, >300 Hazardous.
-3. Pick the base tips for the user's plan (run / commute / cooking / kids / sleep) from that band.
-4. Adjust for sensitivity (thresholds shift one band earlier) and for the >300 edge case (extra hazardous tips).
-5. Always append one low-emission routine (walk/cycle under 2 km, bus/shared rides).
+## v6 (30 Nov 2026) — daily use, made for real life
+- **"Today at a glance" box** on the home page — best hour to go out, worst hour, one-line tip — computed from the live 24h PM2.5 data (`bestWorstHour()` + `dayTip()` in aqi.js, both unit-tested).
+- **Remembers your city:** the last city you checked is saved in the browser and opens automatically next time — no typing every morning.
+- **Testing now 39 unit tests** (was 33): new tests for the daily summary and day tips, in Node (`npm test`) and in the browser (`tests.html`, 14 checks).
+- New demo video (v6) shows the multi-page site, world search and daily summary.
+- Free domain added: saaf-hawa.vercel.app (also live on the stable Vercel URL).
 
-## What v1 does (single file, no build step)
-- `index.html` — open it in any browser, it just works.
-- Live air data, no API key: Open-Meteo Air Quality API
-  (`air-quality-api.open-meteo.com/v1/air-quality`, CAMS data) — verified live on
-  26 Nov 2026 ~19:30 IST: Bhubaneswar US AQI 162, PM2.5 112.7 µg/m³.
-  City search uses Open-Meteo geocoding (`geocoding-api.open-meteo.com/v1/search`).
-- Shows US AQI + European AQI, PM2.5 / PM10 / NO₂ / Ozone, health band, PM2.5 hourly
-  bars for the next 24 hours.
-- Assistant advice for 5 everyday plans (morning run, commute, cooking, kids playing,
-  sleeping) + low-emission routines — the exact themes the challenge email names
-  ("low-emission routines and indoor air hacks").
+## v5 (30 Nov 2026) — fixes from the Attempt 1 AI evaluation
+- **Testing (was 0):** `tests/test-aqi.js` — 33 unit tests for the AQI bands, sensitive-group thresholds, advice per plan and city sorting. Run with `npm test`. `tests.html` runs the same checks in the browser.
+- **Accessibility (was 45):** landmarks (`header`/`main`/`footer`), skip link, `aria-live` result regions, labelled AQI scale, and darker text colors that pass contrast on white (bright colors stay only on bars/markers).
+- **Code quality (was 63):** split into modules — `aqi.js` (pure logic, no DOM), `app.js` (UI + network), `style.css`, `index.html` (structure only).
+- **Efficiency (was 60):** photos are now separate files (`img/hero.jpg`, `img/park.jpg`) instead of base64 inside the page — `index.html` went from 676 KB to ~4 KB; the park photo lazy-loads.
 
-## Submit (45-min sprint — do this TODAY, Fri 27 Nov)
-1. Deploy the file: Vercel (user already has a Vercel account — same flow as
-   dudantechnology-links) → drag-drop `index.html`, or `vercel deploy`.
-   Verify the live link opens and shows a number, not an error.
-2. Hack2skill dashboard → Submissions:
-   https://hack2skill.com/event/pwvirtual1/dashboard/submissions
-   Submit the live link + this repo/README. That locks the first attempt and unlocks the
-   automated code-quality rating.
-3. Read the rating, note the weakest point — that is exactly what the Sat 28 Nov polish fixes.
+## Project structure (multi-page site — every page helps in day-to-day life)
+```
+index.html      home: live AQI for any city in the world + comparison + advice
+routine.html    daily routine: best hour to go out, windows, commute, kids' play
+health.html     health tips: asthma, kids, elderly, pregnancy, indoor air, masks
+style.css       all styling
+aqi.js          pure logic: band(), thresholds(), planTips(), sortCities(), bestWorstHour(), dayTip()
+app.js          DOM + live data (Open-Meteo Air Quality + Geocoding APIs)
+img/            hero.jpg (1100×608), park.jpg (900×675) — Wikimedia Commons, CC BY-SA
+tests/          test-aqi.js — Node unit tests (npm test)
+tests.html      same tests, runnable in the browser
+```
 
-## Next (Sat 28 Nov — polish)
-- Fix the weakest point from the automated rating.
-- Polish UI, tidy README, re-verify the live link, submit final. Keep Sunday 29 Nov as
-  buffer — do a final link sanity check before 11:59 PM IST.
+## Run it
+No build step, no API key. Serve the folder (e.g. `python3 -m http.server`) and open `index.html`, or open the file directly — but the live API calls need internet. Tests: `npm test`.
 
-## Attribution
-Air data © Open-Meteo / Copernicus CAMS (CC BY 4.0), free non-commercial use.
+## Data
+Live air data: Open-Meteo Air Quality API (Copernicus CAMS, CC BY 4.0), no API key. Geocoding: Open-Meteo Geocoding API (worldwide city search). No generative-AI API runs at runtime — advice is a deterministic mapping from live AQI bands to the chosen plan and sensitive group. Built with AI assistance from Muse (Meta's AI assistant).
+
+Photos: City of London skyline & Downhills Park, London — Wikimedia Commons (CC BY-SA).
